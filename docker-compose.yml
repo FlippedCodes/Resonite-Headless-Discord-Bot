@@ -11,6 +11,7 @@ services:
       - "/data/project/resonite-FE-fitness/config.json:/headlessConfig/resonite-fe-fitness.json"
       - "/data/project/resonite-MPAW/config.json:/headlessConfig/resonite-mpaw.json"
       - "/data/project/resonite-FE-test/config.json:/headlessConfig/resonite-fe-test.json"
+      - "/data/project/resonite-BFP/config.json:/headlessConfig/resonite-bfp.json"
     environment:
       # Timezone required for Discord events to be put into the correct day category, if they have the day in the title.
       TZ: Canada/Eastern
