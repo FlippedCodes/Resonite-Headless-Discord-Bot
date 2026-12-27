@@ -73,14 +73,14 @@ export async function attach(containerId: string, command: string, rerun: boolea
     return { successful: false, response: logResponse.statusText } as responseResoniteWorlds;
   let logRaw = (await logResponse.body.text()) || '';
 
-  // FIXME: this is a hack. needed as sometimes the first string os not sent or other shenanigans. stream needs to be made more reliable
+  // FIXME: HACKHACK. needed as sometimes the first string os not sent or other shenanigans. stream to docker log needs to be made more reliable overall
   if (rerun) return { logRaw, refId } as responseResoniteWorlds;
   if (!logRaw.includes(kickoff)) {
     const returnRef = (await attach(containerId, command, true)) as { logRaw: string, refId: string };
     logRaw = returnRef.logRaw;
     refId = returnRef.refId;
   };
-  // hack end
+  // HACKHACK end
 
   // cut to important content and strip ansi coloring
   const log = logRaw

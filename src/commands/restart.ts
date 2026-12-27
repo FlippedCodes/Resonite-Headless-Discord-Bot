@@ -1,8 +1,42 @@
 import { Command } from '@sapphire/framework';
-import { GuildMember, InteractionContextType, MessageFlags } from 'discord.js';
+import {
+  ActionRowBuilder,
+  bold,
+  ButtonBuilder,
+  ButtonStyle,
+  CommandInteraction,
+  ComponentType,
+  EmbedBuilder,
+  GuildMember,
+  inlineCode,
+  InteractionContextType,
+  MessageFlags,
+  type Interaction,
+} from 'discord.js';
 import { get, restart } from '../lib/docker';
 import { commandLog } from '../lib/discordLogging';
-import { logType } from '../types';
+import { logType, type container } from '../types';
+import { getActiveSessions } from '../lib/resoniteCli';
+
+async function handleRestart(
+  containerId: string,
+  interaction: CommandInteraction,
+  container: container
+) {
+  const restartReplyRaw = await restart(containerId);
+  if (!(restartReplyRaw.ok && restartReplyRaw.status === 204)) {
+    const err = `Restart Failed!\nStatus-Code: ${restartReplyRaw.status}`;
+    commandLog(logType.error, container.Labels.discordBotLogChannel, interaction, err);
+    return interaction.editReply(err);
+  }
+  commandLog(
+    logType.success,
+    container.Labels.discordBotLogChannel,
+    interaction,
+    'Restart issued.'
+  );
+  return interaction.editReply(`Restart issued!\nPlease wait for headless restart...`);
+}
 
 export class RestartCommand extends Command {
   public constructor(context: Command.LoaderContext, options: Command.Options) {
@@ -26,12 +60,19 @@ export class RestartCommand extends Command {
               .setAutocomplete(true)
               .setRequired(true)
           ),
+      // .addBooleanOption((option) =>
+      //   option
+      //     .setName('force')
+      //     .setDescription('Restart headless also if users are still on it?')
+      // ),
       { idHints: ['1421507374233161748', '1432161106373378223'] }
     );
   }
 
   public override async chatInputRun(interaction: Command.ChatInputCommandInteraction) {
+    //#region data + perms
     await interaction.deferReply({ flags: MessageFlags.Ephemeral });
+    // const forceRestart = interaction.options.getString('force', false);
     const containerId = interaction.options.getString('headlessname', true);
     const containerAll = await get(containerId);
     const container = containerAll[0];
@@ -45,13 +86,56 @@ export class RestartCommand extends Command {
         );
       }
     }
-    const restartReplyRaw = await restart(containerId);
-    if (!(restartReplyRaw.ok && restartReplyRaw.status === 204)) {
-      const err = `Restart Failed!\nStatus-Code: ${restartReplyRaw.status}`;
-      commandLog(logType.error, container.Labels.discordBotLogChannel, interaction, err);
-      return interaction.editReply(err);
-    }
-    commandLog(logType.success, container.Labels.discordBotLogChannel, interaction, 'Restart issued.');
-    return interaction.editReply(`Restart issued!\nPlease wait for headless restart...`);
+    //#endregion
+
+    //#region check sessions
+    const activeSessions = await getActiveSessions(containerId);
+    // if session cant be fetched assume headless is not responding to "worlds" command
+    if (!activeSessions.successful || activeSessions.worlds?.length === 0)
+      return handleRestart(containerId, interaction, container);
+    // -1 to not count the headless
+    const totalUsers = activeSessions.worlds
+      ?.map((world) => world.users - 1)
+      .reduce((previousCount, currentCount) => previousCount + currentCount);
+    if (!totalUsers || totalUsers === 0) return handleRestart(containerId, interaction, container);
+    //#endregion
+
+    //#region ask user for restart
+    const restartButtons = new ActionRowBuilder().addComponents([
+      new ButtonBuilder()
+        .setCustomId('restart')
+        .setEmoji('🔁')
+        .setLabel('Restart Anyways')
+        .setStyle(ButtonStyle.Danger),
+      // TODO: Future Feature
+      // new ButtonBuilder()
+      //   .setCustomId('planrestart')
+      //   .setEmoji('⏰')
+      //   .setLabel('Restart when empty')
+      //   .setStyle(ButtonStyle.Primary),
+    ]) as ActionRowBuilder<ButtonBuilder>;
+    const confirmMessage = await interaction.editReply({
+      content: `There is still ${inlineCode(totalUsers.toString())} user${totalUsers === 1 ? '' : 's'} on this headless! Restart anyway? ⚠️\n-# 10 second timeout.`,
+      components: [restartButtons],
+    });
+
+    const buttonCollector = confirmMessage.createMessageComponentCollector({ time: 10_000 });
+    buttonCollector.once('collect', async (used) => {
+      buttonCollector.stop();
+      used.deferUpdate();
+      interaction.editReply({
+        content: 'Restarting headless...',
+        components: [],
+      });
+      if (used.customId === 'restart') return handleRestart(containerId, interaction, container);
+    });
+    buttonCollector.once('end', async (collected) => {
+      if (collected.size !== 0) return;
+      interaction.editReply({
+        content: `Headless did ${bold('not')} restart.\n-# There are still users on the headless.`,
+        components: [],
+      });
+    });
+    //#endregion
   }
 }
