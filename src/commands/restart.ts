@@ -26,14 +26,15 @@ async function handleRestart(
   const restartReplyRaw = await restart(containerId);
   if (!(restartReplyRaw.ok && restartReplyRaw.status === 204)) {
     const err = `Restart Failed!\nStatus-Code: ${restartReplyRaw.status}`;
-    commandLog(logType.error, container.Labels.discordBotLogChannel, interaction, err);
+    commandLog(logType.error, container.Labels.discordBotLogChannel, interaction, null, container.Labels['com.docker.compose.project']);
     return interaction.editReply(err);
   }
   commandLog(
     logType.success,
     container.Labels.discordBotLogChannel,
     interaction,
-    'Restart issued.'
+    'Restart issued.',
+    container.Labels['com.docker.compose.project']
   );
   return interaction.editReply(`Restart issued!\nPlease wait for headless restart...`);
 }
@@ -75,7 +76,7 @@ export class RestartCommand extends Command {
     if (container.Labels.discordBotAccessRole) {
       const guildMember = interaction.member as GuildMember;
       if (!guildMember.roles.cache.has(container.Labels.discordBotAccessRole)) {
-        commandLog(logType.failed, container.Labels.discordBotLogChannel, interaction);
+        commandLog(logType.failed, container.Labels.discordBotLogChannel, interaction, null, container.Labels['com.docker.compose.project']);
         return interaction.editReply(
           `Restart Failed!\nYou don't have permissions on that headless.`
         );
@@ -119,10 +120,10 @@ export class RestartCommand extends Command {
       used.deferUpdate();
       switch (used.customId) {
         case 'restart':
-      interaction.editReply({
-        content: 'Restarting headless...',
-        components: [],
-      });
+          interaction.editReply({
+            content: 'Restarting headless...',
+            components: [],
+          });
           return handleRestart(containerId, interaction, container);
         case 'planrestart':
           commandLog(logType.scheduled, container.Labels.discordBotLogChannel, interaction, null, container.Labels['com.docker.compose.project']);

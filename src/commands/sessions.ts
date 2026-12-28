@@ -49,7 +49,7 @@ export class SessionsCommand extends Command {
     const guildMember = interaction.member as GuildMember;
     if (container.Labels.discordBotAccessRole) {
       if (!guildMember.roles.cache.has(container.Labels.discordBotAccessRole)) {
-        commandLog(logType.failed, container.Labels.discordBotLogChannel, interaction);
+        commandLog(logType.failed, container.Labels.discordBotLogChannel, interaction, null, container.Labels['com.docker.compose.project']);
         return interaction.editReply(
           `Getting Worlds Failed!\nYou don't have permissions on that headless.`
         );
@@ -59,7 +59,7 @@ export class SessionsCommand extends Command {
     const response = await getActiveSessions(containerId);
     if (!response.successful) {
       const err = `Getting Worlds Failed!\nResponse: ${response.response}`;
-      commandLog(logType.error, container.Labels.discordBotLogChannel, interaction, err);
+      commandLog(logType.error, container.Labels.discordBotLogChannel, interaction, err, container.Labels['com.docker.compose.project']);
       await interaction.editReply(err);
       throw new Error(err);
     }
@@ -68,7 +68,8 @@ export class SessionsCommand extends Command {
         logType.error,
         container.Labels.discordBotLogChannel,
         interaction,
-        'No open worlds.'
+        'No open worlds.',
+        container.Labels['com.docker.compose.project']
       );
       return interaction.editReply(
         'There are currently no open worlds.\nMaybe this headless is currently restarting?\n-# But this command also sometimes fails so try re-running it.'
@@ -88,7 +89,7 @@ ${bold('Users')}: ${world.activeUsers} (${world.users - 1}) / ${world.maxUsers}
       .setAuthor({ name: container.Names[0]!.replace('/', '') })
       .setTitle('Active Sessions')
       .setFooter({ text: 'Headless user is not counted.' });
-    commandLog(logType.success, container.Labels.discordBotLogChannel, interaction);
+    commandLog(logType.success, container.Labels.discordBotLogChannel, interaction, null, container.Labels['com.docker.compose.project']);
     return interaction.editReply({ embeds: [embed] });
   }
 }
