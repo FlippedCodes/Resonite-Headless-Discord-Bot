@@ -179,10 +179,7 @@ export class TickrateCommand extends Command {
       }
       newConfig.startWorlds[sessionIndex] = worldSettings;
       writeConfig(container, newConfig);
-      this.container.tasks.create(
-        { name: 'restartHeadless', payload: { containerId, container } },
-        process.env.NODE_ENV === 'development' ? 10_000 : 60_000 * 5
-      );
+      this.container.tasks.create({ name: 'restartHeadless', payload: { containerId, container } });
       commandLog(
         logType.success,
         container.Labels.discordBotLogChannel,
