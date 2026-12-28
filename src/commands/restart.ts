@@ -20,7 +20,7 @@ import { getActiveSessions } from '../lib/resoniteCli';
 
 async function handleRestart(
   containerId: string,
-  interaction: CommandInteraction,
+  interaction: Command.ChatInputCommandInteraction,
   container: container
 ) {
   const restartReplyRaw = await restart(containerId);
@@ -60,11 +60,6 @@ export class RestartCommand extends Command {
               .setAutocomplete(true)
               .setRequired(true)
           ),
-      // .addBooleanOption((option) =>
-      //   option
-      //     .setName('force')
-      //     .setDescription('Restart headless also if users are still on it?')
-      // ),
       { idHints: ['1421507374233161748', '1432161106373378223'] }
     );
   }
@@ -103,16 +98,15 @@ export class RestartCommand extends Command {
     //#region ask user for restart
     const restartButtons = new ActionRowBuilder().addComponents([
       new ButtonBuilder()
+        .setCustomId('planrestart')
+        .setEmoji('⏰')
+        .setLabel('Restart when empty')
+        .setStyle(ButtonStyle.Primary),
+      new ButtonBuilder()
         .setCustomId('restart')
         .setEmoji('🔁')
         .setLabel('Restart Anyways')
         .setStyle(ButtonStyle.Danger),
-      // TODO: Future Feature
-      // new ButtonBuilder()
-      //   .setCustomId('planrestart')
-      //   .setEmoji('⏰')
-      //   .setLabel('Restart when empty')
-      //   .setStyle(ButtonStyle.Primary),
     ]) as ActionRowBuilder<ButtonBuilder>;
     const confirmMessage = await interaction.editReply({
       content: `There is still ${inlineCode(totalUsers.toString())} user${totalUsers === 1 ? '' : 's'} on this headless! Restart anyway? ⚠️\n-# 10 second timeout.`,
@@ -123,11 +117,30 @@ export class RestartCommand extends Command {
     buttonCollector.once('collect', async (used) => {
       buttonCollector.stop();
       used.deferUpdate();
+      switch (used.customId) {
+        case 'restart':
       interaction.editReply({
         content: 'Restarting headless...',
         components: [],
       });
-      if (used.customId === 'restart') return handleRestart(containerId, interaction, container);
+          return handleRestart(containerId, interaction, container);
+        case 'planrestart':
+          commandLog(logType.scheduled, container.Labels.discordBotLogChannel, interaction, null, container.Labels['com.docker.compose.project']);
+          interaction.editReply({
+            content: 'Restart planned!',
+            components: [],
+          });
+          return this.container.tasks.create({
+            name: 'restartHeadless',
+            payload: { containerId, container },
+          });
+        default:
+          interaction.editReply({
+            content: 'Unknown button option.',
+            components: [],
+          });
+          break;
+      }
     });
     buttonCollector.once('end', async (collected) => {
       if (collected.size !== 0) return;

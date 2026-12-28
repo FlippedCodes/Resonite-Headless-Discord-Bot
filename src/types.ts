@@ -11,6 +11,7 @@ export enum logType {
   error = 'error',
   failed = 'failed',
   success = 'success',
+  scheduled = 'scheduled',
 }
 
 export enum SaveAsOwner {

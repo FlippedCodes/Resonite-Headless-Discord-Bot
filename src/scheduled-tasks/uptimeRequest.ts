@@ -1,6 +1,6 @@
 import { ScheduledTask } from '@sapphire/plugin-scheduled-tasks';
 
-export class IntervalTask extends ScheduledTask {
+export class uptimeRequest extends ScheduledTask {
   public constructor(context: ScheduledTask.LoaderContext, options: ScheduledTask.Options) {
     super(context, {
       ...options,

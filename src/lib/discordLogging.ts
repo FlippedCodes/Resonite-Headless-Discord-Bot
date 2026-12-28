@@ -5,7 +5,7 @@ import {
   type CommandInteraction,
   type GuildMember,
 } from 'discord.js';
-import { container } from '@sapphire/framework';
+import { Command, container } from '@sapphire/framework';
 import type { container as containerType } from '../types';
 import { logType } from '../types';
 
@@ -13,23 +13,22 @@ import { logType } from '../types';
 export async function commandLog(
   successType: logType,
   channelId: containerType['Labels']['discordBotLogChannel'],
-  interaction: CommandInteraction,
-  customMessage?: string
+  interaction?: Command.ChatInputCommandInteraction,
+  customMessage?: string | null,
+  headlessName?: string | null
 ) {
   if (!channelId) return;
-  const guildMember = interaction.member as GuildMember;
-  const logChannel = await interaction.client.channels.fetch(channelId);
+  const logChannel = await container.client.channels.fetch(channelId);
   if (!(logChannel && logChannel.isSendable()))
     return container.logger.error(
-      'Unable to get the configured log channel',
-      channelId,
-      'for',
-      guildMember.user.id,
-      'running',
-      interaction.commandName
+      interaction?.member
+        ? `Unable to get the configured log channel ${channelId} for ${interaction.member.user.id} running ${interaction.commandName}.`
+        : `Unable to get the configured log channel ${channelId} for an automation.`
     );
   let color: ColorResolvable;
-  let description: string = `${guildMember} (${guildMember.id}) `;
+  let description: string = interaction?.member
+    ? `${interaction.member} (${interaction.member.user.id}) `
+    : 'Automation ';
   switch (successType) {
     case logType.error: {
       description += `command request failed.`;
@@ -46,20 +45,26 @@ export async function commandLog(
       color = Colors.Green;
       break;
     }
+    case logType.scheduled: {
+      description += `scheduled a task.`;
+      color = Colors.Blue;
+      break;
+    }
     default: {
       description += `ran a command (Unknown successType).`;
       color = Colors.Default;
       container.logger.warn(
         'Something went wrong with calling the correct successType on the logger.',
-        interaction.commandName
+        interaction?.commandName || ''
       );
       break;
     }
   }
   const embed = new EmbedBuilder()
-    .setTitle(interaction.commandName ? `/${interaction.commandName}` : 'Unknown command')
+    .setTitle(interaction?.commandName ? `/${interaction.commandName}` : 'Unknown command')
     .setDescription(description)
     .addFields(customMessage ? [{ name: 'Reason', value: customMessage }] : [])
+    .addFields(headlessName ? [{ name: 'Headless', value: headlessName }] : [])
     .setColor(color)
     .setTimestamp();
   logChannel.send({ embeds: [embed] });
