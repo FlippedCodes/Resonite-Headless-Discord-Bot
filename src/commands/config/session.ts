@@ -135,9 +135,16 @@ export class TickrateCommand extends Command {
       }
       newConfig.startWorlds[sessionIndex] = worldSettings;
       writeConfig(container, newConfig)
+      this.container.tasks.create(
+        { name: 'restartHeadless', payload: { containerId, container } },
+        process.env.NODE_ENV === 'development' ? 10_000 : 60_000 * 5
+      );
       commandLog(logType.success, container.Labels.discordBotLogChannel, interaction, null, container.Labels['com.docker.compose.project']);
-      return interaction.editReply(`Updated session "${worldSettings.sessionName}" (${inlineCode(customSessionId)}) with world "${selectedWorld.displayName}" (${inlineCode(selectedWorld.resoniteRecord || 'noRecord')})
--# Don't forget to restart the headless to apply your changes.`);
+      return interaction.editReply(`Updated session
+> "${worldSettings.sessionName}" (${inlineCode(customSessionId)})
+with world
+> "${selectedWorld.displayName}" (${inlineCode(selectedWorld.resoniteRecord || 'noRecord')}).
+-# A Headless restart has been scheduled.`);
       //#endregion
     } else {
       //#region command response
