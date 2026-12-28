@@ -179,12 +179,20 @@ export class TickrateCommand extends Command {
       }
       newConfig.startWorlds[sessionIndex] = worldSettings;
       writeConfig(container, newConfig);
-      this.container.tasks.create({ name: 'restartHeadless', payload: { containerId, container } });
       commandLog(
         logType.success,
         container.Labels.discordBotLogChannel,
         interaction,
         null,
+        container.Labels['com.docker.compose.project']
+      );
+
+      this.container.tasks.create({ name: 'restartHeadless', payload: { containerId, container } });
+      commandLog(
+        logType.scheduled,
+        container.Labels.discordBotLogChannel,
+        interaction,
+        'Restart scheduled.',
         container.Labels['com.docker.compose.project']
       );
       return interaction.editReply(`Updated session
@@ -200,13 +208,6 @@ with world
         container.Labels.discordBotLogChannel,
         interaction,
         null,
-        container.Labels['com.docker.compose.project']
-      );
-      commandLog(
-        logType.scheduled,
-        container.Labels.discordBotLogChannel,
-        interaction,
-        'Restart scheduled.',
         container.Labels['com.docker.compose.project']
       );
       if (interaction.options.getBoolean('fullconfig', false))
