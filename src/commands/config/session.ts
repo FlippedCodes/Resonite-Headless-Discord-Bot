@@ -205,6 +205,13 @@ with world
         null,
         container.Labels['com.docker.compose.project']
       );
+      commandLog(
+        logType.scheduled,
+        container.Labels.discordBotLogChannel,
+        interaction,
+        'Restart scheduled.',
+        container.Labels['com.docker.compose.project']
+      );
       if (interaction.options.getBoolean('fullconfig', false))
         return interaction.editReply(codeBlock(JSON.stringify(worldSettings, null, '  ')));
       const prettyFields = [
