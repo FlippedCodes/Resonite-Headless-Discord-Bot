@@ -14,7 +14,7 @@ import { getConfig, writeConfig } from '../../lib/resoniteConfigFile';
 import { codeBlock } from '@sapphire/utilities';
 import { getWorlds } from '../../lib/discordGetResoniteWorldList';
 
-export class TickrateCommand extends Command {
+export class WorldCommand extends Command {
   public constructor(context: Command.LoaderContext, options: Command.Options) {
     super(context, {
       ...options,
@@ -23,12 +23,12 @@ export class TickrateCommand extends Command {
         parentCommandName: 'config',
         slashSubcommand: (builder) =>
           builder
-            .setName('session')
-            .setDescription('Change session specific settings.')
+            .setName('world')
+            .setDescription('Change a session world.')
             .addStringOption((option) =>
               option
                 .setName('headlessname')
-                .setDescription('Which headless do you want to see the open worlds on?')
+                .setDescription('Which headless you are referring to?')
                 .setAutocomplete(true)
                 .setRequired(true)
             )
@@ -44,13 +44,7 @@ export class TickrateCommand extends Command {
                 .setName('worldname')
                 .setDescription('What world do you want to use?')
                 .setAutocomplete(true)
-                .setRequired(false)
-            )
-            .addBooleanOption((option) =>
-              option
-                .setName('fullconfig')
-                .setDescription('Fetch full list of the config of a session.')
-                .setRequired(false)
+                .setRequired(true)
             ),
       },
     });
@@ -131,113 +125,75 @@ export class TickrateCommand extends Command {
       throw new Error(err);
     }
     //#endregion
-    const worldname = interaction.options.getString('worldname', false);
-    if (worldname) {
-      //#region set world
-      const selectedWorld = worldList.contents.find((world) => world.resoniteRecord === worldname);
-      if (!(selectedWorld && selectedWorld.disabled === false)) {
-        const err = `Getting world config failed!\nLost config reference.`;
-        commandLog(
-          logType.error,
-          container.Labels.discordBotLogChannel,
-          interaction,
-          err,
-          container.Labels['com.docker.compose.project']
-        );
-        await interaction.editReply(err);
-        throw new Error(err);
-      }
-      const newConfig = runningConfig.contents;
-      if (worldSettings.loadWorldURL === selectedWorld.resoniteRecord) {
-        const err = `Applying new world failed!\nThis session already uses this world.`;
-        commandLog(
-          logType.error,
-          container.Labels.discordBotLogChannel,
-          interaction,
-          err,
-          container.Labels['com.docker.compose.project']
-        );
-        return interaction.editReply(err);
-      }
-      // update world url
-      worldSettings.loadWorldURL = selectedWorld.resoniteRecord;
-      // gets array index of startWorlds, so update it with the new world data.
-      const sessionIndex = newConfig.startWorlds?.findIndex(
-        (session) => session?.customSessionId === customSessionId
-      );
-      if (!(sessionIndex !== undefined && sessionIndex !== -1 && newConfig.startWorlds)) {
-        const err = `Applying new world failed!\nUnable to get startWorlds array index.`;
-        commandLog(
-          logType.error,
-          container.Labels.discordBotLogChannel,
-          interaction,
-          err,
-          container.Labels['com.docker.compose.project']
-        );
-        await interaction.editReply(err);
-        throw new Error(err);
-      }
-      newConfig.startWorlds[sessionIndex] = worldSettings;
-      writeConfig(container, newConfig);
-      commandLog(
-        logType.success,
-        container.Labels.discordBotLogChannel,
-        interaction,
-        null,
-        container.Labels['com.docker.compose.project']
-      );
 
-      this.container.tasks.create({ name: 'restartHeadless', payload: { containerId, container } });
+    //#region set world
+    const worldname = interaction.options.getString('worldname', true);
+    const selectedWorld = worldList.contents.find((world) => world.resoniteRecord === worldname);
+    if (!(selectedWorld && selectedWorld.disabled === false)) {
+      const err = `Getting world config failed!\nLost config reference.`;
       commandLog(
-        logType.scheduled,
+        logType.error,
         container.Labels.discordBotLogChannel,
         interaction,
-        'Restart scheduled.',
+        err,
         container.Labels['com.docker.compose.project']
       );
-      return interaction.editReply(`Updated session
+      await interaction.editReply(err);
+      throw new Error(err);
+    }
+    const newConfig = runningConfig.contents;
+    if (worldSettings.loadWorldURL === selectedWorld.resoniteRecord) {
+      const err = `Applying new world failed!\nThis session already uses this world.`;
+      commandLog(
+        logType.error,
+        container.Labels.discordBotLogChannel,
+        interaction,
+        err,
+        container.Labels['com.docker.compose.project']
+      );
+      return interaction.editReply(err);
+    }
+    // update world url
+    worldSettings.loadWorldURL = selectedWorld.resoniteRecord;
+    // gets array index of startWorlds, so update it with the new world data.
+    const sessionIndex = newConfig.startWorlds?.findIndex(
+      (session) => session?.customSessionId === customSessionId
+    );
+    if (!(sessionIndex !== undefined && sessionIndex !== -1 && newConfig.startWorlds)) {
+      const err = `Applying new world failed!\nUnable to get startWorlds array index.`;
+      commandLog(
+        logType.error,
+        container.Labels.discordBotLogChannel,
+        interaction,
+        err,
+        container.Labels['com.docker.compose.project']
+      );
+      await interaction.editReply(err);
+      throw new Error(err);
+    }
+    newConfig.startWorlds[sessionIndex] = worldSettings;
+    writeConfig(container, newConfig);
+    commandLog(
+      logType.success,
+      container.Labels.discordBotLogChannel,
+      interaction,
+      null,
+      container.Labels['com.docker.compose.project']
+    );
+
+    this.container.tasks.create({ name: 'restartHeadless', payload: { containerId, container } });
+    commandLog(
+      logType.scheduled,
+      container.Labels.discordBotLogChannel,
+      interaction,
+      'Restart scheduled.',
+      container.Labels['com.docker.compose.project']
+    );
+    return interaction.editReply(`Updated session
 > "${worldSettings.sessionName}" (${inlineCode(customSessionId)})
 with world
 > "${selectedWorld.displayName}" (${inlineCode(selectedWorld.resoniteRecord || 'noRecord')}).
 -# A Headless restart has been scheduled.`);
-      //#endregion
-    } else {
-      //#region command response
-      commandLog(
-        logType.success,
-        container.Labels.discordBotLogChannel,
-        interaction,
-        null,
-        container.Labels['com.docker.compose.project']
-      );
-      if (interaction.options.getBoolean('fullconfig', false))
-        return interaction.editReply(codeBlock(JSON.stringify(worldSettings, null, '  ')));
-      const prettyFields = [
-        { name: 'Session Name', value: worldSettings.sessionName },
-        { name: 'Custom Session ID', value: worldSettings.customSessionId },
-        { name: 'Description', value: worldSettings.description },
-        {
-          name: 'Loaded World Name',
-          value: worldList.contents.find(
-            (world) => world.resoniteRecord === worldSettings.loadWorldURL
-          )?.displayName,
-        },
-        {
-          name: 'Loaded World URL',
-          value: worldSettings.loadWorldURL,
-        },
-        { name: 'Max Users', value: `${worldSettings.maxUsers}` },
-        { name: 'Access Level', value: worldSettings.accessLevel },
-        {
-          name: 'Permissions',
-          value: codeBlock(JSON.stringify(worldSettings.defaultUserRoles, null, '  ')),
-        },
-        { name: 'Away Kick Minutes', value: `${worldSettings.awayKickMinutes}` },
-        { name: 'Idle Restart Interval', value: `${worldSettings.idleRestartInterval}` },
-      ].filter((e) => e.value) as RestOrArray<APIEmbedField>;
-      const embed = new EmbedBuilder().addFields(...prettyFields);
-      return interaction.editReply({ embeds: [embed] });
-      //#endregion
-    }
+    //#endregion
   }
 }
