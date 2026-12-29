@@ -1,17 +1,13 @@
 import { Command } from '@kaname-png/plugin-subcommands-advanced';
 import {
-  EmbedBuilder,
   GuildMember,
   inlineCode,
   MessageFlags,
-  type APIEmbedField,
-  type RestOrArray,
 } from 'discord.js';
 import { get } from '../../lib/docker';
 import { commandLog } from '../../lib/discordLogging';
 import { logType } from '../../types';
 import { getConfig, writeConfig } from '../../lib/resoniteConfigFile';
-import { codeBlock } from '@sapphire/utilities';
 import { getWorlds } from '../../lib/discordGetResoniteWorldList';
 
 export class WorldCommand extends Command {
