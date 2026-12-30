@@ -35,6 +35,13 @@ export class checkHeadlessUpdates extends ScheduledTask {
 
       const steamVersion = steamVersionRaw.response.split('\t')[1]?.replace('\n', '');
       const fileVersion = fileVersionRaw.response.split('\t')[1]?.replace('\n', '');
+      if (Number.isNaN(steamVersion) || Number.isNaN(fileVersion)) return commandLog(
+          logType.error,
+          container.Labels.discordBotLogChannel,
+          undefined,
+          'Unable to get headless build version from steam api or manifest file.',
+          container.Labels['com.docker.compose.project']
+        );
       if (steamVersion === fileVersion) return;
       commandLog(logType.scheduled, container.Labels.discordBotLogChannel, undefined, 'Headless version out of date! Restarting.', container.Labels['com.docker.compose.project']);
       this.container.tasks.create({
