@@ -70,7 +70,7 @@ export class restartHeadless extends ScheduledTask {
     //#region timeout
     this.container.tasks.create(
       { name: 'restartHeadless', payload: { containerId, container, retry: true } },
-      process.env.NODE_ENV === 'development' ? 60_000 * 3 : 60_000 * 5
+      process.env.NODE_ENV === 'development' ? 60_000 * 3 : 60_000 * 10
     );
     //#endregion
   }

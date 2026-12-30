@@ -7,7 +7,7 @@ export class checkHeadlessUpdates extends ScheduledTask {
   public constructor(context: ScheduledTask.LoaderContext, options: ScheduledTask.Options) {
     super(context, {
       ...options,
-      interval: process.env.NODE_ENV === 'development' ? 60_000 * 3 : 60_000 * 30, // 30 mins
+      interval: 60_000 * 30, // 30 mins
     });
   }
 
