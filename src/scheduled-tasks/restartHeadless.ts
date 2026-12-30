@@ -22,7 +22,13 @@ export class restartHeadless extends ScheduledTask {
 
       if (!(restartReplyRaw.ok && restartReplyRaw.status === 204)) {
         const err = `Restart Failed!\nStatus-Code: ${restartReplyRaw.status}`;
-        return commandLog(logType.error, container.Labels.discordBotLogChannel, undefined, err, container.Labels['com.docker.compose.project']);
+        return commandLog(
+          logType.error,
+          container.Labels.discordBotLogChannel,
+          undefined,
+          err,
+          container.Labels['com.docker.compose.project']
+        );
       }
       return commandLog(
         logType.success,
