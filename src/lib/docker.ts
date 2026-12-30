@@ -2,12 +2,12 @@ import { randomUUIDv7 } from 'bun';
 
 import type { container, responseResoniteWorlds } from '../types';
 
-const dockerEndpoint = 'http://localhost/v1.51/containers/';
+const dockerEndpoint = 'http://localhost/v1.57/';
 const unixEndpoint = '/var/run/docker.sock';
 
 export async function get(containerId?: string) {
   const allContainersRaw = await fetch(
-    `${dockerEndpoint}json?${new URLSearchParams({ all: 'true' })}`,
+    `${dockerEndpoint}containers/json?${new URLSearchParams({ all: 'true' })}`,
     {
       method: 'GET',
       unix: unixEndpoint,
@@ -19,7 +19,7 @@ export async function get(containerId?: string) {
 }
 
 export async function restart(containerId: string) {
-  const responseRaw = await fetch(`${dockerEndpoint}${containerId}/restart`, {
+  const responseRaw = await fetch(`${dockerEndpoint}containers/${containerId}/restart`, {
     method: 'POST',
     unix: unixEndpoint,
   });
@@ -43,7 +43,7 @@ export async function attach(containerId: string, command: string, rerun: boolea
     },
   });
   const sendCommandResponse = await fetch(
-    `${dockerEndpoint}${containerId}/attach?${new URLSearchParams({
+    `${dockerEndpoint}containers/${containerId}/attach?${new URLSearchParams({
       detachKeys: 'ctrl-q',
       stream: 'true',
       stdin: 'true',
@@ -63,7 +63,7 @@ export async function attach(containerId: string, command: string, rerun: boolea
   await new Promise((resolve) => setTimeout(resolve, 600));
 
   const logResponse = await fetch(
-    `${dockerEndpoint}${containerId}/logs?${new URLSearchParams({ stdout: 'true', tail: '70' })}`,
+    `${dockerEndpoint}containers/${containerId}/logs?${new URLSearchParams({ stdout: 'true', tail: '70' })}`,
     {
       method: 'GET',
       unix: unixEndpoint,
