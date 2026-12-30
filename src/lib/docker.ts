@@ -1,6 +1,6 @@
 import { randomUUIDv7 } from 'bun';
 
-import type { container, responseResoniteWorlds } from '../types';
+import type { container, responseDefaultCommand, responseResoniteWorlds } from '../types';
 
 const dockerEndpoint = 'http://localhost/v1.57/';
 const unixEndpoint = '/var/run/docker.sock';
@@ -91,4 +91,36 @@ export async function attach(containerId: string, command: string, rerun: boolea
     ?.split(refId)[0]
     ?.replace(/\u001b\[[0-9;]*m/g, '');
   return { successful: true, response: log } as responseResoniteWorlds;
+}
+
+export async function exec(containerId: string, command: string) {
+  const sendCommandResponse = await fetch(`${dockerEndpoint}containers/${containerId}/exec`, {
+    method: 'POST',
+    unix: unixEndpoint,
+    headers: {
+      Accept: 'application/json',
+      'Content-Type': 'application/json',
+    },
+    body: JSON.stringify({
+      AttachStderr: true,
+      AttachStdin: false,
+      AttachStdout: true,
+      Cmd: ['bash', '-c', command],
+      DetachKeys: 'ctrl-q',
+      Tty: false,
+    }),
+  });
+
+  const out = (await sendCommandResponse.json()) as { Id: string };
+  const startRes = await fetch(`${dockerEndpoint}exec/${out.Id}/start`, {
+    method: 'POST',
+    unix: unixEndpoint,
+    headers: { 'Content-Type': 'application/json' },
+  });
+
+  const output = await startRes.arrayBuffer();
+  const decoder = new TextDecoder();
+  const log = decoder.decode(output);
+
+  return { successful: true, response: log } as responseDefaultCommand;
 }
