@@ -76,10 +76,13 @@ export async function attach(containerId: string, command: string, rerun: boolea
   // FIXME: HACKHACK. needed as sometimes the first string os not sent or other shenanigans. stream to docker log needs to be made more reliable overall
   if (rerun) return { logRaw, refId } as responseResoniteWorlds;
   if (!logRaw.includes(kickoff)) {
-    const returnRef = (await attach(containerId, command, true)) as { logRaw: string, refId: string };
+    const returnRef = (await attach(containerId, command, true)) as {
+      logRaw: string;
+      refId: string;
+    };
     logRaw = returnRef.logRaw;
     refId = returnRef.refId;
-  };
+  }
   // HACKHACK end
 
   // cut to important content and strip ansi coloring
